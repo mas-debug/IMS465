@@ -30,6 +30,7 @@ public class PlayerController : MonoBehaviour
     private float elapsedTime;
     private bool isParkouring;
 
+
     private void Awake()
     {
         mainCamera = GetComponentInChildren<Camera>();
@@ -91,12 +92,12 @@ public class PlayerController : MonoBehaviour
         transform.rotation *= Quaternion.Euler(0, mouseDelta.x * LookSensitivity, 0);
     }
 
-    private void Interact()
+    private bool Interact()
     {
         Ray ray = mainCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         RaycastHit hitInfo;
 
-        if (Physics.Raycast(ray, out hitInfo))
+        if (Physics.Raycast(ray, out hitInfo, 7.0f))
         {
             // See if the collider hit has iinteractable interface in it (is the object interactable)
             if (hitInfo.collider.TryGetComponent<IInteractable> (out var interactable))
@@ -118,6 +119,8 @@ public class PlayerController : MonoBehaviour
                 // Get player current position
                 Vector3 currentPosition = transform.position;
                 StartCoroutine(MoveParkour(parkourDestination, currentPosition));
+                // true statement to indicate the object is parkourable
+                return true;
 
                 
             }
@@ -126,6 +129,8 @@ public class PlayerController : MonoBehaviour
         {
             Debug.Log("Hit nothing");
         }
+        // return false if no parkourable object
+        return false;
     }
 
     private IEnumerator MoveParkour(Vector3 finalDestination, Vector3 currentPosition)
@@ -138,8 +143,18 @@ public class PlayerController : MonoBehaviour
 
         float percentageComplete = 0f;
         // loop to lerp
+
+        yield return null; 
         while (percentageComplete < 1)
         {
+            if (interactInput.WasPressedThisFrame())
+            { 
+                if (Interact())
+                {
+                    isParkouring = false;
+                    yield break;
+                }
+            }
             //update percent complete frame rate independent
             elapsedTime += Time.deltaTime;
             percentageComplete = elapsedTime / duration;
@@ -149,7 +164,13 @@ public class PlayerController : MonoBehaviour
             yield return null;
         }
         // turn off parkour
-        isParkouring = false ;
+        isParkouring = false;
+        // see if player is looking at other box and holding interact key
+        if (interactInput.IsPressed())
+        {
+            Interact();
+        }
+        
 
     }
 }
